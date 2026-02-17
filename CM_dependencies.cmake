@@ -197,47 +197,23 @@ LIST (APPEND DARKNET_LINK_LIBS Threads::Threads)
 # == This is only used when Darknet is built for CPU-only.	==
 # ============================================================
 IF (DARKNET_DETECTED_CPU_ONLY)
+SET(Open_BLAS_INCLUDE_SEARCH_PATHS
+    /usr/include/x86_64-linux-gnu/
+)
 
-	IF (NOT DEFINED DARKNET_TRY_OPENBLAS)
-		SET (DARKNET_TRY_OPENBLAS True)
-	ENDIF ()
+SET(Open_BLAS_LIB_SEARCH_PATHS
+	/usr/lib/x86_64-linux-gnu/
+)
 
-	IF (DARKNET_TRY_OPENBLAS)
-		SET(BLA_VENDOR OpenBLAS)
-		SET(BLA_SIZEOF_INTEGER 8) # force 64 bit
-		IF (APPLE)
-			# APPLE devices need a hint to find the brew installation.  On top of which, on some distrios (and again APPLE)
-			# the package is called OpenBLAS, while on other distros it is called OpenBLAS64.  We need to search for both.
-			FIND_PACKAGE (OpenBLAS NAMES OpenBLAS64 OpenBLAS QUIET HINTS "/opt/homebrew/opt/openblas/lib/cmake/openblas")
-			IF (OpenBLAS_FOUND)
-				LIST (APPEND DARKNET_LINK_LIBS ${OpenBLAS_LIBRARIES})
-				INCLUDE_DIRECTORIES (${OpenBLAS_INCLUDE_DIRS})
-				ADD_COMPILE_DEFINITIONS (DARKNET_USE_OPENBLAS)
-			ELSE ()
-				MESSAGE (WARNING "Apple OpenBLAS not found. Building Darknet for CPU-only without support for OpenBLAS.")
-			ENDIF ()
-		ELSEIF (WIN32)
-			FIND_PACKAGE (OpenBLAS)
-			IF (OpenBLAS_FOUND)
-				MESSAGE (STATUS "Found OpenBLAS")
-				LIST (APPEND DARKNET_LINK_LIBS OpenBLAS::OpenBLAS)
-				ADD_COMPILE_DEFINITIONS (DARKNET_USE_OPENBLAS)
-			ELSE ()
-				MESSAGE (WARNING "OpenBLAS not found. Building Darknet for CPU-only without support for OpenBLAS.")
-			ENDIF ()
-		ELSE ()
-			FIND_PACKAGE (BLAS)
-			IF (BLAS_FOUND)
-				MESSAGE (STATUS "Found OpenBLAS")
-				LIST (APPEND DARKNET_LINK_LIBS BLAS::BLAS)
-				ADD_COMPILE_DEFINITIONS (DARKNET_USE_OPENBLAS)
-			ELSE ()
-				MESSAGE (WARNING "OpenBLAS not found. Building Darknet for CPU-only without support for OpenBLAS.")
-			ENDIF ()
-		ENDIF ()
-	ELSE ()
-		MESSAGE (WARNING "OpenBLAS is disabled. Building Darknet for CPU-only without support for OpenBLAS.")
-	ENDIF ()
+FIND_PATH(OpenBLAS_INCLUDE_DIR NAMES 
+    cblas.h PATHS ${Open_BLAS_INCLUDE_SEARCH_PATHS}
+)
+
+FIND_LIBRARY(OpenBLAS_LIB NAMES 
+    blas PATHS ${Open_BLAS_LIB_SEARCH_PATHS}
+)
+
+message("OpenBLAS_INCLUDE_DIR: ${OpenBLAS_INCLUDE_DIR}, OpenBLAS_LIB: ${OpenBLAS_LIB}")
 ELSE ()
 	MESSAGE (STATUS "Skipping OpenBLAS since we have a GPU.")
 ENDIF ()
